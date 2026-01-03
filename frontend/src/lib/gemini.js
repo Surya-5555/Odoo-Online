@@ -3,7 +3,7 @@
  * Provides AI-powered features for travel planning
  */
 
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'AIzaSyDHeLmCgstaVoRgwLC5tXQBitIczUGG-10';
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
 /**
@@ -87,6 +87,22 @@ export const chatWithTravelAssistant = async (message, conversationHistory = [])
     // Skip the initial welcome message from assistant (first item)
     const historyToSend = conversationHistory.slice(1);
     
+    // Add system instructions as first message if conversation is starting
+    if (historyToSend.length === 0) {
+      contents.push({
+        role: 'user',
+        parts: [{
+          text: `You are GlobeTrotter's travel assistant. CRITICAL: Keep ALL responses VERY SHORT (2-3 sentences max). Be direct, actionable, and travel-focused. No long paragraphs.`
+        }]
+      });
+      contents.push({
+        role: 'model',
+        parts: [{
+          text: 'Understood. I\'ll keep responses brief and helpful.'
+        }]
+      });
+    }
+    
     // Convert conversation history to Gemini format (alternating user/model)
     historyToSend.forEach(msg => {
       contents.push({
@@ -95,10 +111,12 @@ export const chatWithTravelAssistant = async (message, conversationHistory = [])
       });
     });
 
-    // Add current user message
+    // Add current user message with brevity reminder
     contents.push({
       role: 'user',
-      parts: [{ text: message }]
+      parts: [{
+        text: `[Brief: 2-3 sentences max] ${message}`
+      }]
     });
 
     const requestBody = {
