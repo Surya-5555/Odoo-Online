@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   User, 
   Mail, 
@@ -10,14 +10,18 @@ import {
   Camera,
   Bell,
   Shield,
-  Crown
+  Crown,
+  Globe,
+  Bookmark
 } from 'lucide-react';
 import useAuthUser from '../hooks/useAuthUser';
 import { axiosInstance } from '../lib/axios';
 import toast from 'react-hot-toast';
+import { useQueryClient } from '@tanstack/react-query';
 
 const ProfilePage = () => {
   const { authUser } = useAuthUser();
+  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState({
@@ -26,19 +30,35 @@ const ProfilePage = () => {
     emailUpdates: true
   });
   const [formData, setFormData] = useState({
-    fullName: authUser?.fullName || '',
-    email: authUser?.email || '',
-    location: authUser?.location || '',
-    bio: authUser?.bio || ''
+    fullName: '',
+    email: '',
+    location: '',
+    bio: '',
+    nativeLanguage: '',
+    savedDestinations: []
   });
+
+  useEffect(() => {
+    if (authUser) {
+      setFormData({
+        fullName: authUser?.fullName || '',
+        email: authUser?.email || '',
+        location: authUser?.location || '',
+        bio: authUser?.bio || '',
+        nativeLanguage: authUser?.nativeLanguage || '',
+        savedDestinations: authUser?.savedDestinations || []
+      });
+    }
+  }, [authUser]);
 
   const handleSave = async () => {
     setSaving(true);
     try {
       const response = await axiosInstance.put('/users/profile', formData);
-      if (response.data.success) {
+      if (response.data.success || response.data.data) {
         toast.success('Profile updated successfully');
         setIsEditing(false);
+        queryClient.invalidateQueries({ queryKey: ['authUser'] });
       }
     } catch (error) {
       toast.error('Failed to update profile');
@@ -51,7 +71,6 @@ const ProfilePage = () => {
     try {
       const newSettings = { ...settings, [setting]: !settings[setting] };
       setSettings(newSettings);
-      // await axiosInstance.put('/users/settings', newSettings);
       toast.success('Settings updated');
     } catch (error) {
       toast.error('Failed to update settings');
@@ -82,10 +101,14 @@ const ProfilePage = () => {
       fullName: authUser?.fullName || '',
       email: authUser?.email || '',
       location: authUser?.location || '',
-      bio: authUser?.bio || ''
+      bio: authUser?.bio || '',
+      nativeLanguage: authUser?.nativeLanguage || '',
+      savedDestinations: authUser?.savedDestinations || []
     });
     setIsEditing(false);
   };
+
+  const languages = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Chinese', 'Japanese', 'Korean', 'Arabic', 'Hindi'];
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -109,6 +132,9 @@ const ProfilePage = () => {
             <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
               <div className="badge badge-outline">Free User</div>
               <div className="badge badge-secondary">Verified</div>
+              {authUser?.role === 'admin' && (
+                <div className="badge badge-primary">Admin</div>
+              )}
               <button 
                 className="badge badge-warning hover:badge-warning/80 cursor-pointer gap-1"
                 onClick={handleUpgradeToPremium}
@@ -213,7 +239,30 @@ const ProfilePage = () => {
                 ) : (
                   <div className="flex items-center gap-2 p-3 bg-base-100 rounded-lg">
                     <MapPin className="w-4 h-4 text-base-content/50" />
-                    <span className="text-base-content">{formData.location}</span>
+                    <span className="text-base-content">{formData.location || 'Not set'}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text text-base-content">Language Preference</span>
+                </label>
+                {isEditing ? (
+                  <select
+                    className="select select-bordered bg-base-100 text-base-content"
+                    value={formData.nativeLanguage}
+                    onChange={(e) => setFormData({...formData, nativeLanguage: e.target.value})}
+                  >
+                    <option value="">Select Language</option>
+                    {languages.map((lang) => (
+                      <option key={lang} value={lang}>{lang}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="flex items-center gap-2 p-3 bg-base-100 rounded-lg">
+                    <Globe className="w-4 h-4 text-base-content/50" />
+                    <span className="text-base-content">{formData.nativeLanguage || 'Not set'}</span>
                   </div>
                 )}
               </div>
@@ -231,11 +280,42 @@ const ProfilePage = () => {
                   />
                 ) : (
                   <div className="p-3 bg-base-100 rounded-lg">
-                    <span className="text-base-content">{formData.bio}</span>
+                    <span className="text-base-content">{formData.bio || 'No bio set'}</span>
                   </div>
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Saved Destinations */}
+          <div className="bg-base-200 rounded-lg p-6">
+            <h2 className="text-xl font-semibold text-base-content mb-4 flex items-center gap-2">
+              <Bookmark className="w-5 h-5" />
+              Saved Destinations
+            </h2>
+            {formData.savedDestinations && formData.savedDestinations.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {formData.savedDestinations.map((dest, index) => (
+                  <div key={index} className="badge badge-primary badge-lg gap-2">
+                    <MapPin className="w-3 h-3" />
+                    {dest}
+                    {isEditing && (
+                      <button
+                        onClick={() => {
+                          const newDests = formData.savedDestinations.filter((_, i) => i !== index);
+                          setFormData({...formData, savedDestinations: newDests});
+                        }}
+                        className="ml-1 hover:text-error"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-base-content/70">No saved destinations yet. Save cities from the City Search page!</p>
+            )}
           </div>
 
           {/* Account Statistics */}
@@ -248,7 +328,7 @@ const ProfilePage = () => {
                 <div className="text-base-content/70 text-sm">Total Trips</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-accent">0</div>
+                <div className="text-2xl font-bold text-accent">{formData.savedDestinations?.length || 0}</div>
                 <div className="text-base-content/70 text-sm">Saved Destinations</div>
               </div>
               <div className="text-center">

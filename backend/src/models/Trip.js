@@ -9,6 +9,10 @@ const stopSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  description: {
+    type: String,
+    default: '',
+  },
   startDate: {
     type: Date,
     required: true,
@@ -16,6 +20,10 @@ const stopSchema = new mongoose.Schema({
   endDate: {
     type: Date,
     required: true,
+  },
+  budget: {
+    type: Number,
+    default: 0,
   },
   activities: [{
     name: String,

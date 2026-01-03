@@ -57,7 +57,69 @@ export const updateTrip = async (tripId, tripData) => {
   return response.data;
 };
 
+export const updateTripStops = async (tripId, stops) => {
+  const response = await axiosInstance.put(`/trips/${tripId}/stops`, { stops });
+  return response.data;
+};
+
 export const deleteTrip = async (tripId) => {
   const response = await axiosInstance.delete(`/trips/${tripId}`);
+  return response.data;
+};
+
+// City & Activity APIs
+export const searchCities = async (query) => {
+  const params = new URLSearchParams({ q: query }).toString();
+  const response = await axiosInstance.get(`/cities/search?${params}`);
+  return response.data;
+};
+
+export const getCityActivities = async (params = {}) => {
+  const queryParams = new URLSearchParams(params).toString();
+  const response = await axiosInstance.get(`/cities/activities?${queryParams}`);
+  return response.data;
+};
+
+export const getSuggestions = async (city = '') => {
+  const params = new URLSearchParams(city ? { city } : {}).toString();
+  const response = await axiosInstance.get(`/cities/suggestions?${params}`);
+  return response.data;
+};
+
+// Public Trip APIs
+export const getPublicTrip = async (tripId) => {
+  const response = await axiosInstance.get(`/trips/public/${tripId}`);
+  return response.data;
+};
+
+export const copyTrip = async (tripId) => {
+  const response = await axiosInstance.post(`/trips/${tripId}/copy`);
+  return response.data;
+};
+
+// Admin APIs
+export const getAdminStats = async () => {
+  const response = await axiosInstance.get('/admin/stats');
+  return response.data;
+};
+
+export const getPopularCities = async () => {
+  const response = await axiosInstance.get('/admin/popular-cities');
+  return response.data;
+};
+
+export const getPopularActivities = async () => {
+  const response = await axiosInstance.get('/admin/popular-activities');
+  return response.data;
+};
+
+export const getUserTrends = async () => {
+  const response = await axiosInstance.get('/admin/user-trends');
+  return response.data;
+};
+
+export const getAdminUsers = async (params = {}) => {
+  const queryParams = new URLSearchParams(params).toString();
+  const response = await axiosInstance.get(`/admin/users?${queryParams}`);
   return response.data;
 };

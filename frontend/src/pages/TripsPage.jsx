@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Loader2, Plane, Search, Filter, ArrowUpDown } from "lucide-react";
+import { Plus, Loader2, Plane, Search, Filter, ArrowUpDown, Grid } from "lucide-react";
 import { useTrips } from "../hooks/useTrips";
 import { useDeleteTrip } from "../hooks/useTrips";
 import TripCard from "../components/TripCard";
@@ -11,9 +11,10 @@ const TripsPage = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState("desc");
+  const [groupBy, setGroupBy] = useState("status");
 
   const { data: tripsData, isLoading } = useTrips({ 
-    limit: 20, 
+    limit: 100, 
     status: statusFilter !== "all" ? statusFilter : undefined,
     sortBy,
     sortOrder
@@ -40,6 +41,35 @@ const TripsPage = () => {
     trip.description?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const groupedTrips = useMemo(() => {
+    const now = new Date();
+    const grouped = {
+      ongoing: [],
+      upcoming: [],
+      completed: [],
+      draft: [],
+    };
+
+    filteredTrips.forEach((trip) => {
+      const startDate = new Date(trip.startDate);
+      const endDate = new Date(trip.endDate);
+
+      if (trip.status === "completed") {
+        grouped.completed.push(trip);
+      } else if (trip.status === "draft") {
+        grouped.draft.push(trip);
+      } else if (startDate <= now && endDate >= now) {
+        grouped.ongoing.push(trip);
+      } else if (startDate > now) {
+        grouped.upcoming.push(trip);
+      } else {
+        grouped.completed.push(trip);
+      }
+    });
+
+    return grouped;
+  }, [filteredTrips]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -65,6 +95,16 @@ const TripsPage = () => {
         <div className="flex gap-2">
           <div className="dropdown">
             <label tabIndex={0} className="btn btn-outline gap-2">
+              <Grid className="w-4 h-4" />
+              {groupBy === "status" ? "Group by" : "Status"}
+            </label>
+            <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box shadow-lg z-[1] w-40 p-2">
+              <li><a onClick={() => setGroupBy("status")}>By Status</a></li>
+              <li><a onClick={() => setGroupBy("date")}>By Date</a></li>
+            </ul>
+          </div>
+          <div className="dropdown">
+            <label tabIndex={0} className="btn btn-outline gap-2">
               <Filter className="w-4 h-4" />
               {statusFilter === "all" ? "Filter" : statusFilter}
             </label>
@@ -79,7 +119,7 @@ const TripsPage = () => {
           <div className="dropdown">
             <label tabIndex={0} className="btn btn-outline gap-2">
               <ArrowUpDown className="w-4 h-4" />
-              Sort
+              Sort by
             </label>
             <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box shadow-lg z-[1] w-40 p-2">
               <li><a onClick={() => { setSortBy("createdAt"); setSortOrder("desc"); }}>Newest</a></li>
@@ -111,6 +151,68 @@ const TripsPage = () => {
               <Plus className="w-5 h-5" />
               Create Your First Trip
             </Link>
+          )}
+        </div>
+      ) : groupBy === "status" ? (
+        <div className="space-y-8">
+          {groupedTrips.ongoing.length > 0 && (
+            <div>
+              <h2 className="text-xl font-semibold text-base-content mb-4">Ongoing</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {groupedTrips.ongoing.map((trip) => (
+                  <TripCard
+                    key={trip._id}
+                    trip={trip}
+                    onDelete={handleDeleteTrip}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {groupedTrips.upcoming.length > 0 && (
+            <div>
+              <h2 className="text-xl font-semibold text-base-content mb-4">Upcoming</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {groupedTrips.upcoming.map((trip) => (
+                  <TripCard
+                    key={trip._id}
+                    trip={trip}
+                    onDelete={handleDeleteTrip}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {groupedTrips.completed.length > 0 && (
+            <div>
+              <h2 className="text-xl font-semibold text-base-content mb-4">Completed</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {groupedTrips.completed.map((trip) => (
+                  <TripCard
+                    key={trip._id}
+                    trip={trip}
+                    onDelete={handleDeleteTrip}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {groupedTrips.draft.length > 0 && (
+            <div>
+              <h2 className="text-xl font-semibold text-base-content mb-4">Draft</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {groupedTrips.draft.map((trip) => (
+                  <TripCard
+                    key={trip._id}
+                    trip={trip}
+                    onDelete={handleDeleteTrip}
+                  />
+                ))}
+              </div>
+            </div>
           )}
         </div>
       ) : (

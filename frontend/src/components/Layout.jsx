@@ -3,13 +3,22 @@ import { Link, useLocation } from "react-router-dom";
 import { 
   Home, 
   User,
-  Plane
+  Plane,
+  Search,
+  MapPin,
+  Calendar,
+  Users,
+  Shield,
+  MessageSquare
 } from "lucide-react";
 import Navbar from "./Navbar";
+import useAuthUser from "../hooks/useAuthUser";
+import TravelAssistant from "./TravelAssistant";
 
 const Layout = ({ children, showSidebar = true }) => {
   const location = useLocation();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
 
   const sidebarItems = [
     {
@@ -23,11 +32,41 @@ const Layout = ({ children, showSidebar = true }) => {
       icon: Plane
     },
     {
+      name: 'City Search',
+      path: '/cities',
+      icon: Search
+    },
+    {
+      name: 'Activity Search',
+      path: '/activities',
+      icon: MapPin
+    },
+    {
+      name: 'Calendar',
+      path: '/calendar',
+      icon: Calendar
+    },
+    {
+      name: 'Community',
+      path: '/community',
+      icon: Users
+    },
+    {
       name: 'Profile',
       path: '/profile',
       icon: User
     }
   ];
+
+  // Add Admin link if user is admin
+  const { authUser } = useAuthUser();
+  if (authUser?.role === 'admin') {
+    sidebarItems.push({
+      name: 'Admin Panel',
+      path: '/admin',
+      icon: Shield
+    });
+  }
 
   const isActive = (path) => {
     if (path === '/') {
@@ -111,6 +150,20 @@ const Layout = ({ children, showSidebar = true }) => {
           {children}
         </main>
       </div>
+      
+      {/* Floating Travel Assistant Button - Bottom Left */}
+      {!showAssistant && (
+        <button
+          onClick={() => setShowAssistant(true)}
+          className="fixed bottom-4 left-4 w-14 h-14 bg-primary text-primary-content rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-110 flex items-center justify-center z-40"
+          title="Travel Assistant"
+        >
+          <MessageSquare className="w-6 h-6" />
+        </button>
+      )}
+      
+      {/* Travel Assistant Chat Window - Bottom Left */}
+      {showAssistant && <TravelAssistant onClose={() => setShowAssistant(false)} />}
     </div>
   );
 };

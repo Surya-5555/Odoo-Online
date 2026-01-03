@@ -1,53 +1,40 @@
 const User = require('../models/User');
+const ApiError = require('../utils/apiError');
+const ApiResponse = require('../utils/apiResponse');
 
-const updateProfile = async (req, res) => {
+const getProfile = async (req, res, next) => {
   try {
-    const userId = req.user._id;
-    const { fullName, phone, location, bio } = req.body;
+    const user = await User.findById(req.user._id).select('-password');
+    res.json(new ApiResponse(200, user));
+  } catch (error) {
+    next(new ApiError(500, error.message));
+  }
+};
 
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { fullName, phone, location, bio },
-      { new: true }
+const updateProfile = async (req, res, next) => {
+  try {
+    const { fullName, location, bio, nativeLanguage, savedDestinations } = req.body;
+    
+    const updateData = {};
+    if (fullName) updateData.fullName = fullName;
+    if (location !== undefined) updateData.location = location;
+    if (bio !== undefined) updateData.bio = bio;
+    if (nativeLanguage) updateData.nativeLanguage = nativeLanguage;
+    if (savedDestinations) updateData.savedDestinations = savedDestinations;
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: updateData },
+      { new: true, runValidators: true }
     ).select('-password');
 
-    res.status(200).json({ success: true, user: updatedUser });
+    res.json(new ApiResponse(200, user, 'Profile updated successfully'));
   } catch (error) {
-    console.error('Error updating profile:', error);
-    res.status(500).json({ message: 'Internal Server Error' });
-  }
-};
-
-const exportUserData = async (req, res) => {
-  try {
-    const userId = req.user._id;
-    // In a real app, you would generate and email the data export
-    res.status(200).json({ 
-      success: true, 
-      message: 'Data export initiated. You will receive an email shortly.' 
-    });
-  } catch (error) {
-    console.error('Error exporting data:', error);
-    res.status(500).json({ message: 'Internal Server Error' });
-  }
-};
-
-const deleteAccount = async (req, res) => {
-  try {
-    const userId = req.user._id;
-    // In a real app, you would soft delete or schedule deletion
-    res.status(200).json({ 
-      success: true, 
-      message: 'Account deletion initiated' 
-    });
-  } catch (error) {
-    console.error('Error deleting account:', error);
-    res.status(500).json({ message: 'Internal Server Error' });
+    next(new ApiError(500, error.message));
   }
 };
 
 module.exports = {
+  getProfile,
   updateProfile,
-  exportUserData,
-  deleteAccount
 };

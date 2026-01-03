@@ -86,10 +86,33 @@ const TripDetailPage = () => {
             <p className="text-base-content/70">{trip.description}</p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {trip.stops && trip.stops.length > 0 && (
+            <>
+              <Link
+                to={`/trips/${tripId}/view`}
+                className="btn btn-primary btn-sm gap-2"
+              >
+                View Itinerary
+              </Link>
+              <Link
+                to={`/trips/${tripId}/budget`}
+                className="btn btn-primary btn-sm gap-2"
+              >
+                <DollarSign className="w-4 h-4" />
+                Budget
+              </Link>
+            </>
+          )}
+          <Link
+            to={`/trips/${tripId}/itinerary`}
+            className="btn btn-primary btn-sm gap-2"
+          >
+            Build Itinerary
+          </Link>
           <Link
             to={`/trips/${tripId}/edit`}
-            className="btn btn-primary btn-sm gap-2"
+            className="btn btn-ghost btn-sm gap-2"
           >
             <Edit className="w-4 h-4" />
             Edit
@@ -130,7 +153,17 @@ const TripDetailPage = () => {
       </div>
 
       <div className="bg-base-200 rounded-lg p-6">
-        <h2 className="text-xl font-semibold text-base-content mb-4">Trip Details</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold text-base-content">Trip Details</h2>
+          {trip.stops && trip.stops.length > 0 && (
+            <Link
+              to={`/trips/${tripId}/view`}
+              className="btn btn-primary btn-sm"
+            >
+              View Full Itinerary
+            </Link>
+          )}
+        </div>
         <div className="space-y-2">
           <p>
             <span className="font-medium text-base-content/70">Status: </span>
@@ -138,16 +171,31 @@ const TripDetailPage = () => {
               {trip.status}
             </span>
           </p>
-          {trip.stops && trip.stops.length > 0 && (
+          {trip.stops && trip.stops.length > 0 ? (
             <div>
               <p className="font-medium text-base-content/70 mb-2">Stops:</p>
               <ul className="list-disc list-inside space-y-1">
                 {trip.stops.map((stop, index) => (
                   <li key={index} className="text-base-content">
                     {stop.city}, {stop.country}
+                    {stop.description && (
+                      <span className="text-sm text-base-content/70 ml-2">
+                        - {stop.description}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
+            </div>
+          ) : (
+            <div className="mt-4">
+              <p className="text-base-content/70 mb-2">No stops added yet</p>
+              <Link
+                to={`/trips/${tripId}/itinerary`}
+                className="btn btn-primary btn-sm"
+              >
+                Build Itinerary
+              </Link>
             </div>
           )}
         </div>

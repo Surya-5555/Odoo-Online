@@ -56,6 +56,21 @@ const getTrip = async (req, res, next) => {
   }
 };
 
+const getPublicTrip = async (req, res, next) => {
+  try {
+    const { tripId } = req.params;
+
+    const trip = await Trip.findOne({ _id: tripId, isPublic: true });
+    if (!trip) {
+      return next(new ApiError(404, 'Public trip not found'));
+    }
+
+    res.json(new ApiResponse(200, trip));
+  } catch (error) {
+    next(new ApiError(500, error.message));
+  }
+};
+
 const createTrip = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -98,6 +113,72 @@ const updateTrip = async (req, res, next) => {
     }
 
     res.json(new ApiResponse(200, trip, 'Trip updated successfully'));
+  } catch (error) {
+    next(new ApiError(500, error.message));
+  }
+};
+
+const updateTripStops = async (req, res, next) => {
+  try {
+    const { tripId } = req.params;
+    const userId = req.user._id;
+    const { stops } = req.body;
+
+    if (!Array.isArray(stops)) {
+      return next(new ApiError(400, 'Stops must be an array'));
+    }
+
+    // Calculate total budget from stops
+    const totalBudget = stops.reduce((sum, stop) => sum + (stop.budget || 0), 0);
+
+    const trip = await Trip.findOneAndUpdate(
+      { _id: tripId, userId },
+      { 
+        $set: { 
+          stops: stops.map((stop, index) => ({
+            ...stop,
+            order: index,
+          })),
+          'budget.total': totalBudget,
+        }
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!trip) {
+      return next(new ApiError(404, 'Trip not found'));
+    }
+
+    res.json(new ApiResponse(200, trip, 'Trip stops updated successfully'));
+  } catch (error) {
+    next(new ApiError(500, error.message));
+  }
+};
+
+const copyTrip = async (req, res, next) => {
+  try {
+    const { tripId } = req.params;
+    const userId = req.user._id;
+
+    const originalTrip = await Trip.findOne({ _id: tripId, isPublic: true });
+    if (!originalTrip) {
+      return next(new ApiError(404, 'Public trip not found'));
+    }
+
+    const newTrip = await Trip.create({
+      name: `${originalTrip.name} (Copy)`,
+      description: originalTrip.description,
+      coverPhoto: originalTrip.coverPhoto,
+      startDate: originalTrip.startDate,
+      endDate: originalTrip.endDate,
+      userId,
+      stops: originalTrip.stops,
+      budget: originalTrip.budget,
+      status: 'draft',
+      isPublic: false,
+    });
+
+    res.status(201).json(new ApiResponse(201, newTrip, 'Trip copied successfully'));
   } catch (error) {
     next(new ApiError(500, error.message));
   }
@@ -167,10 +248,12 @@ const getRecommendedCities = async (req, res, next) => {
 module.exports = {
   getUserTrips,
   getTrip,
+  getPublicTrip,
   createTrip,
   updateTrip,
+  updateTripStops,
+  copyTrip,
   deleteTrip,
   getDashboardStats,
   getRecommendedCities,
 };
-
