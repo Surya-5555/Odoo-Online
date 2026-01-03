@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { 
   Home, 
-  User
+  User,
+  Plane
 } from "lucide-react";
 import Navbar from "./Navbar";
 
@@ -15,6 +16,11 @@ const Layout = ({ children, showSidebar = true }) => {
       name: 'Dashboard',
       path: '/',
       icon: Home
+    },
+    {
+      name: 'My Trips',
+      path: '/trips',
+      icon: Plane
     },
     {
       name: 'Profile',
